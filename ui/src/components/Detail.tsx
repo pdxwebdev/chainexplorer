@@ -192,6 +192,11 @@ function TxnBody({
       <Field label="Public key">
         <Term value={txn.public_key} onSearch={onSearch} />
       </Field>
+      {txn.pq_public_key ? (
+        <Field label="PQ public key">
+          <Term value={txn.pq_public_key} onSearch={onSearch} />
+        </Field>
+      ) : null}
       <Field label="Signature">
         <Term value={txn.id} onSearch={onSearch} />
       </Field>
@@ -222,6 +227,14 @@ function TxnBody({
       <Field label="Twice prerotated key hash">
         <Term value={txn.twice_prerotated_key_hash} onSearch={onSearch} />
       </Field>
+      {txn.inception_public_key_hash ? (
+        <Field label="Inception public key hash">
+          <Term value={txn.inception_public_key_hash} onSearch={onSearch} />
+        </Field>
+      ) : null}
+      {txn.counter !== undefined ? (
+        <Field label="KEL counter">{txn.counter}</Field>
+      ) : null}
       <Field label="Miner signature">
         <Term value={txn.miner_signature} onSearch={onSearch} />
       </Field>
@@ -267,6 +280,11 @@ function TxnBody({
               {txn.inputs.map((input, index) => (
                 <li key={`${input.id}-${index}`}>
                   <Term value={input.id} onSearch={onSearch} />
+                  {input.witness ? (
+                    <div className="muted">
+                      PQ witness: {input.witness.public_key?.slice(0, 16)}…
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -287,6 +305,41 @@ function TxnBody({
             </ul>
           )}
         </section>
+        {txn.rotations && txn.rotations.length > 0 ? (
+          <section>
+            <h3>KEL rotations · {txn.rotations.length}</h3>
+            <ul>
+              {txn.rotations.map((rotation, index) => (
+                <li key={`rotation-${index}`}>
+                  <div>
+                    <strong>Rotation {index}</strong>
+                  </div>
+                  <div>
+                    Public key hash:{" "}
+                    <Term value={rotation.public_key_hash} onSearch={onSearch} />
+                  </div>
+                  <div>
+                    Prerotated:{" "}
+                    <Term value={rotation.prerotated_key_hash} onSearch={onSearch} />
+                  </div>
+                  <div>
+                    Twice prerotated:{" "}
+                    <Term
+                      value={rotation.twice_prerotated_key_hash}
+                      onSearch={onSearch}
+                    />
+                  </div>
+                  {rotation.public_key ? (
+                    <div>
+                      Revealed key:{" "}
+                      <Term value={rotation.public_key} onSearch={onSearch} />
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </div>
       {txn.relationship ? (
         <details className="fold">

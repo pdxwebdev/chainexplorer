@@ -5,6 +5,18 @@ export type Output = {
 
 export type Input = {
   id?: string;
+  witness?: {
+    public_key?: string;
+    signature?: string;
+  };
+};
+
+export type Rotation = {
+  public_key_hash?: string;
+  prerotated_key_hash?: string;
+  twice_prerotated_key_hash?: string;
+  public_key?: string;
+  signature?: string;
 };
 
 export type Identity = {
@@ -36,6 +48,7 @@ export type Txn = {
   id?: string;
   hash?: string;
   public_key?: string;
+  pq_public_key?: string;
   dh_public_key?: string;
   fee?: number;
   masternode_fee?: number;
@@ -52,6 +65,9 @@ export type Txn = {
   prev_public_key_hash?: string;
   prerotated_key_hash?: string;
   twice_prerotated_key_hash?: string;
+  inception_public_key_hash?: string;
+  counter?: number;
+  rotations?: Rotation[];
   miner_signature?: string;
   reason?: string;
   error?: string;

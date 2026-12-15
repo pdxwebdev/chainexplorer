@@ -252,11 +252,85 @@ function base58Check(payload: Uint8Array) {
   return "1".repeat(zeros) + encoded;
 }
 
+const BECH32_CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+const BECH32_GENERATORS = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+
+function bech32Polymod(values: number[]) {
+  let checksum = 1;
+  for (const value of values) {
+    const top = checksum >> 25;
+    checksum = ((checksum & 0x1ffffff) << 5) ^ value;
+    for (let i = 0; i < 5; i += 1) {
+      if ((top >> i) & 1) checksum ^= BECH32_GENERATORS[i];
+    }
+  }
+  return checksum;
+}
+
+function bech32HrpExpand(hrp: string) {
+  const out: number[] = [];
+  for (const ch of hrp) out.push(ch.charCodeAt(0) >> 5);
+  out.push(0);
+  for (const ch of hrp) out.push(ch.charCodeAt(0) & 31);
+  return out;
+}
+
+function convertBits(data: Uint8Array, fromBits: number, toBits: number) {
+  let accumulator = 0;
+  let bits = 0;
+  const out: number[] = [];
+  const maxValue = (1 << toBits) - 1;
+  for (const value of data) {
+    accumulator = (accumulator << fromBits) | value;
+    bits += fromBits;
+    while (bits >= toBits) {
+      bits -= toBits;
+      out.push((accumulator >> bits) & maxValue);
+    }
+  }
+  if (bits) out.push((accumulator << (toBits - bits)) & maxValue);
+  return out;
+}
+
+function bech32mAddress(payload: Uint8Array) {
+  const hrp = "yada";
+  const data = convertBits(payload, 8, 5);
+  const values = bech32HrpExpand(hrp).concat(data, [0, 0, 0, 0, 0, 0]);
+  const mod = bech32Polymod(values) ^ 0x2bc830a3;
+  const checksum: number[] = [];
+  for (let i = 0; i < 6; i += 1) checksum.push((mod >> (5 * (5 - i))) & 31);
+  return (
+    hrp +
+    "1" +
+    data
+      .concat(checksum)
+      .map((value) => BECH32_CHARSET[value])
+      .join("")
+  );
+}
+
+function pqAddressFromPublicKey(bytes: Uint8Array) {
+  const domain = new TextEncoder().encode("yadacoin/pq-address/v1");
+  const preimage = new Uint8Array(domain.length + 1 + bytes.length);
+  preimage.set(domain, 0);
+  preimage.set(bytes, domain.length + 1);
+  const hash = sha256(preimage);
+  const payload = new Uint8Array(33);
+  payload[0] = 1;
+  payload.set(hash, 1);
+  return bech32mAddress(payload);
+}
+
 export function addressFromPublicKey(publicKey: string) {
   const key = publicKey.trim();
   const cached = addressCache.get(key);
   if (cached !== undefined) {
     return cached;
+  }
+  if (/^[0-9a-fA-F]{3904}$/.test(key)) {
+    const address = pqAddressFromPublicKey(hexToBytes(key));
+    addressCache.set(key, address);
+    return address;
   }
   if (!/^(02|03)[0-9a-fA-F]{64}$/.test(key) && !/^04[0-9a-fA-F]{128}$/.test(key)) {
     addressCache.set(key, "");
