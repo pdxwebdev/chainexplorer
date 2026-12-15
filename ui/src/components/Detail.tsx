@@ -280,11 +280,6 @@ function TxnBody({
               {txn.inputs.map((input, index) => (
                 <li key={`${input.id}-${index}`}>
                   <Term value={input.id} onSearch={onSearch} />
-                  {input.witness ? (
-                    <div className="muted">
-                      PQ witness: {input.witness.public_key?.slice(0, 16)}…
-                    </div>
-                  ) : null}
                 </li>
               ))}
             </ul>

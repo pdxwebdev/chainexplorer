@@ -5,10 +5,6 @@ export type Output = {
 
 export type Input = {
   id?: string;
-  witness?: {
-    public_key?: string;
-    signature?: string;
-  };
 };
 
 export type Rotation = {
